@@ -1,0 +1,34 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: nyaya
+      POSTGRES_USER: nyaya
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-demo-change-me}
+    ports:
+      - "5432:5432"
+    volumes:
+      - nyaya-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nyaya -d nyaya"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      NYAYA_ENV: development
+      NYAYA_DATABASE_URL: postgresql+psycopg://nyaya:${POSTGRES_PASSWORD:-local-demo-change-me}@db:5432/nyaya
+      NYAYA_SESSION_SECRET: ${NYAYA_SESSION_SECRET:-local-demo-session-secret-change-before-deploy}
+      NYAYA_CORS_ORIGINS: http://localhost:5173
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  nyaya-postgres:
